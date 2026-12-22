@@ -27,16 +27,21 @@ impl DbusInterface {
         self.visible
     }
 
-    #[allow(clippy::unused_async)]
     #[zbus(property)]
     async fn set_visible(&mut self, value: bool) -> zbus::fdo::Result<()> {
+        // Update state before sending to avoid race condition
+        self.visible = value;
+
         if value {
-            self.channel.send_blocking(Messages::Show).unwrap();
+            if let Err(e) = self.channel.send(Messages::Show).await {
+                eprintln!("Failed to send Show message: {}", e);
+            }
         } else {
-            self.channel.send_blocking(Messages::Hide).unwrap();
+            if let Err(e) = self.channel.send(Messages::Hide).await {
+                eprintln!("Failed to send Hide message: {}", e);
+            }
         }
 
-        self.visible = value;
         Ok(())
     }
 }
@@ -56,13 +61,13 @@ pub async fn create_dbus_connection(
 }
 
 pub async fn setup(window: ApplicationWindow, new_posts: std::rc::Rc<std::cell::Cell<bool>>) {
-    let (sender, reciever) = async_channel::unbounded();
+    let (sender, receiver) = async_channel::unbounded();
     let mut connection;
     while {
         connection = create_dbus_connection(sender.clone()).await;
         connection.is_err()
     } {
-        eprintln!("Failed to create bus, retying in 5 seconds");
+        eprintln!("Failed to create bus, retrying in 5 seconds");
         glib::timeout_future_seconds(5).await;
     }
     let connection = connection.unwrap();
@@ -85,7 +90,7 @@ pub async fn setup(window: ApplicationWindow, new_posts: std::rc::Rc<std::cell::
         ));
         glib::signal::Propagation::Stop
     });
-    while let Ok(message) = reciever.recv().await {
+    while let Ok(message) = receiver.recv().await {
         match message {
             Messages::Show => {
                 window.set_visible(true);

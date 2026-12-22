@@ -46,7 +46,7 @@ fn buildui(app: &Application) {
         .build();
     window.set_child(Some(&listbox));
 
-    let (sender, reciever) = async_channel::unbounded();
+    let (sender, receiver) = async_channel::unbounded();
     let sender_clone = sender.clone();
     let cache = Arc::new(Mutex::new(LruCache::new(NonZeroUsize::new(10).unwrap())));
     let cache_clone = cache.clone();
@@ -78,7 +78,7 @@ fn buildui(app: &Application) {
 
     let new_posts = std::rc::Rc::new(std::cell::Cell::new(false));
 
-    glib::spawn_future_local(populate_list(listbox.clone(), new_posts.clone(), reciever));
+    glib::spawn_future_local(populate_list(listbox.clone(), new_posts.clone(), receiver));
     glib::spawn_future_local(setup(window.clone(), new_posts.clone()));
     check_config(&window, app);
 }
@@ -86,10 +86,10 @@ fn buildui(app: &Application) {
 async fn populate_list(
     listbox: gtk::ListBox,
     new_posts: std::rc::Rc<std::cell::Cell<bool>>,
-    reciever: async_channel::Receiver<Vec<Item>>,
+    receiver: async_channel::Receiver<Vec<Item>>,
 ) {
     let mut last_seen = String::new();
-    while let Ok(posts) = reciever.recv().await {
+    while let Ok(posts) = receiver.recv().await {
         listbox.remove_all();
         if !posts.is_empty() && posts[0].id != last_seen {
             last_seen.clone_from(&posts[0].id);
