@@ -53,9 +53,9 @@ pub async fn create_dbus_connection(
         channel: sender,
         visible: false,
     };
-    Builder::session()?
-        .name("io.syph.rrwidget1")?
-        .serve_at("/io/syph/rrwidget1", dbus_interface)?
+    Builder::session()
+        .name("io.syph.rrwidget1")
+        .serve_at("/io/syph/rrwidget1", dbus_interface)
         .build()
         .await
 }
