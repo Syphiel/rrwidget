@@ -9,7 +9,7 @@ async-channel = "2.3.1"
 base64 = "0.23.1"
 confy = "0.6.1"
 gtk = { version = "0.9.2", package = "gtk4", features = ["v4_16"] }
-html-escape = "0.2.13"
+html-escape = "0.3.1"
 lru = "0.12.5"
 serde = { version = "1", features = ["derive"] }
 time-humanize = "0.1.3"
