@@ -88,7 +88,8 @@ impl RedditPostChildData {
     pub fn created(&self) -> String {
         #[allow(clippy::cast_sign_loss)]
         #[allow(clippy::cast_possible_truncation)]
-        HumanTime::from_duration_since_timestamp(self.created_utc as u64)
+        let ts = self.created_utc.max(0.0) as u64;
+        HumanTime::from_duration_since_timestamp(ts)
             .to_text_en(time_humanize::Accuracy::Rough, time_humanize::Tense::Past)
     }
 }
@@ -103,8 +104,8 @@ impl Display for RedditPostChildData {
             &self.created(),
             &self.url,
             match &self.preview {
-                Some(p) => &p.images[0].source.url,
-                None => "",
+                Some(p) if !p.images.is_empty() => &p.images[0].source.url,
+                _ => "<no image>",
             }
         )
     }
