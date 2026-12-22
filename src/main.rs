@@ -52,11 +52,12 @@ fn buildui(app: &Application) {
     let cache_clone = cache.clone();
 
     gio::spawn_blocking(move || {
-        if let Ok(posts) = get_posts(&mut cache_clone.lock().unwrap()) {
-            // Panic if channel fails to send
-            sender_clone.send_blocking(posts).unwrap();
-        } else {
-            eprintln!("Error fetching posts");
+        match get_posts(&mut cache_clone.lock().unwrap()) {
+            Ok(posts) => {
+                // Panic if channel fails to send
+                sender_clone.send_blocking(posts).unwrap();
+            }
+            Err(e) => eprintln!("Error fetching posts: {}", e),
         }
     });
 
@@ -64,11 +65,12 @@ fn buildui(app: &Application) {
         let sender = sender.clone();
         let cache_clone = cache.clone();
         gio::spawn_blocking(move || {
-            if let Ok(posts) = get_posts(&mut cache_clone.lock().unwrap()) {
-                // Panic if channel fails to send
-                sender.send_blocking(posts).unwrap();
-            } else {
-                eprintln!("Error fetching posts");
+            match get_posts(&mut cache_clone.lock().unwrap()) {
+                Ok(posts) => {
+                    // Panic if channel fails to send
+                    sender.send_blocking(posts).unwrap();
+                }
+                Err(e) => eprintln!("Error fetching posts: {}", e),
             }
         });
         glib::ControlFlow::Continue

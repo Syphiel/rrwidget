@@ -74,9 +74,12 @@ pub fn get_posts(cache: &mut LruCache<String, Vec<u8>>) -> Result<Vec<Item>, Box
         });
     }
 
-    ureq::post("https://www.reddit.com/api/v1/revoke_token")
+    if let Err(e) = ureq::post("https://www.reddit.com/api/v1/revoke_token")
         .set("Authorization", &format!("Basic {}", &conf.creds()))
-        .send_form(&[("token", &token.access_token)])?;
+        .send_form(&[("token", &token.access_token)])
+    {
+        eprintln!("Failed to revoke token (non-fatal): {}", e);
+    }
 
     Ok(items)
 }
